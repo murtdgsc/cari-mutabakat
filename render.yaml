@@ -1,0 +1,40 @@
+# Render.com "Blueprint" dosyası: tek tıkla kurulum için.
+# Not: Kalıcı disk ve 7/24 çalışma için ücretli "starter" plan gerekir (ücretsiz plan uyur ve verileri siler).
+services:
+  - type: web
+    name: cari-mutabakat
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    healthCheckPath: /giris
+    disk:
+      name: veri
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: VERI_KLASORU
+        value: /data
+      - key: PORT
+        value: "5000"
+      - key: GIZLI_ANAHTAR
+        generateValue: true
+      - key: FIRMA_ADI
+        sync: false
+      - key: PANEL_SIFRE
+        sync: false
+      - key: YONETICI_EMAIL
+        sync: false
+      - key: GONDEREN_EMAIL
+        sync: false
+      - key: SITE_ADRESI
+        sync: false
+      - key: MAIL_YONTEMI
+        value: graph
+      - key: MS_TENANT_ID
+        sync: false
+      - key: MS_CLIENT_ID
+        sync: false
+      - key: MS_CLIENT_SECRET
+        sync: false
+      - key: TEST_EMAIL
+        sync: false
