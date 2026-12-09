@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Panel{% endblock %}
+{% block content %}
+{% if not mail_ok %}<div class="flash error">Mail gönderimi henüz ayarlanmamış: {{ mail_msg }} <a href="{{ url_for('settings_page') }}">Ayarlar</a></div>{% endif %}
+
+<div class="row" style="margin-bottom:14px">
+  <h1 style="margin:0">Mutabakat dönemleri</h1><span class="sp"></span>
+  <a class="btn" href="{{ url_for('template_download') }}">Örnek Excel şablonu</a>
+  <a class="btn p" href="{{ url_for('upload') }}">+ Yeni liste yükle</a>
+</div>
+
+{% if not data %}
+<div class="card">
+  <b>Henüz liste yüklenmedi.</b>
+  <p class="mute">Excel'inizde <b>Firma, Mail, Bakiye, Borç/Alacak, Tarih</b> sütunları olsun. Yükledikten sonra her firmaya
+  bakiyesini gösteren ve tek tıkla onaylayabileceği bir mail gider. Gelen cevapları burada görür, Excel olarak indirirsiniz.</p>
+  <a class="btn p" href="{{ url_for('upload') }}">İlk listeyi yükle</a>
+</div>
+{% else %}
+<div class="tbl">
+<table>
+<tr><th>Dönem</th><th>Durum</th><th class="r">Firma</th><th class="r">Mutabık</th><th class="r">İtiraz</th>
+    <th class="r">Cevap yok</th><th class="r">Gönderilmedi / Hata</th><th class="r">Cevap oranı</th><th></th></tr>
+{% for p, s in data %}
+<tr>
+  <td><a href="{{ url_for('period', pid=p.id) }}"><b>{{ p.title }}</b></a><br><small>{{ p.as_of_date|tarih }} itibarıyla</small></td>
+  <td>{% set lbl = {'taslak':'Taslak','planli':'Planlandı','gonderiliyor':'Gönderiliyor','gonderildi':'Gönderildi'} %}
+      <span class="badge b-{{ p.status }}">{{ lbl[p.status] }}</span>
+      {% if p.status == 'planli' %}<br><small>{{ p.scheduled_date|tarih }}</small>{% endif %}</td>
+  <td class="r">{{ s.toplam }}</td>
+  <td class="r" style="color:var(--ok)"><b>{{ s.onaylandi }}</b></td>
+  <td class="r" style="color:var(--bad)"><b>{{ s.itiraz }}</b></td>
+  <td class="r">{{ s.gonderildi }}</td>
+  <td class="r">{{ s.bekliyor + s.hata }}</td>
+  <td class="r">%{{ s.oran }}</td>
+  <td class="r"><a class="btn s" href="{{ url_for('period_report', pid=p.id) }}">Excel ⬇</a></td>
+</tr>
+{% endfor %}
+</table>
+</div>
+
+{% if months|length %}
+<p class="row"><span class="mute">Aylık toplu rapor:</span>
+{% for m in months[:12] %}<a class="btn s" href="{{ url_for('month_report', month=m) }}">{{ month_title(m) }} ⬇</a>{% endfor %}</p>
+{% endif %}
+
+{% if recent %}
+<h2>Son gelen cevaplar</h2>
+<div class="tbl"><table>
+<tr><th>Zaman</th><th>Firma</th><th>Durum</th><th>Yanıtlayan</th><th>Açıklama</th></tr>
+{% for a in recent %}
+<tr><td>{{ a.response_at|tarih }}</td>
+<td><a href="{{ url_for('period', pid=a.period_id) }}#a{{ a.id }}">{{ a.company }}</a></td>
+<td><span class="badge b-{{ a.status }}">{{ STATUS_TR[a.status] }}</span></td>
+<td>{{ a.responder_name }}</td><td><small>{{ (a.note or '')[:90] }}</small></td></tr>
+{% endfor %}
+</table></div>
+{% endif %}
+{% endif %}
+
+<p class="mute" style="margin-top:22px;font-size:13px">
+Otomatik: her ayın {{ settings.send_day }}. günü planlı gönderimler · cevap vermeyene {{ settings.reminder_days }} gün sonra hatırlatma
+(en fazla {{ settings.max_reminders }}) · aylık Excel raporu {{ 'ayın son günü' if settings.report_day == 'son' else 'her ayın ' ~ settings.report_day ~ '. günü' }} mailinize.
+<a href="{{ url_for('settings_page') }}">Değiştir</a></p>
+{% endblock %}

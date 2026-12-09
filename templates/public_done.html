@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Yanıtınız alındı{% endblock %}
+{% block header %}<header><div class="in"><b>{{ COMPANY }}</b></div></header>{% endblock %}
+{% block mainclass %}narrow{% endblock %}
+{% block content %}
+<div class="card" style="text-align:center;padding:36px">
+  <div style="font-size:46px">{{ '✅' if a.status == 'onaylandi' else '📝' }}</div>
+  <h1>{{ 'Bu mutabakat daha önce yanıtlanmış' if already else 'Teşekkürler, yanıtınız alındı' }}</h1>
+  <p><b>{{ a.company }}</b> · {{ p.as_of_date|tarih }} tarihli cari hesap mutabakatı</p>
+  <p>Durum: <span class="badge b-{{ a.status }}">{{ STATUS_TR[a.status] }}</span><br>
+     <small>{{ a.responder_name }} · {{ a.response_at|tarih }}</small></p>
+  {% if a.status == 'itiraz' %}<p class="mute">Muhasebe ekibimiz farkı inceleyip sizinle iletişime geçecektir.</p>{% endif %}
+  <p class="mute">Bu sayfayı kapatabilirsiniz.</p>
+</div>
+{% endblock %}

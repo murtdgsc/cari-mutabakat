@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}{{ p.title }}{% endblock %}
+{% block head %}{% if sending or p.status == 'gonderiliyor' %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block content %}
+<div class="row" style="margin-bottom:6px">
+  <h1 style="margin:0">{{ p.title }}</h1>
+  {% set lbl = {'taslak':'Taslak','planli':'Planlandı','gonderiliyor':'Gönderiliyor','gonderildi':'Gönderildi'} %}
+  <span class="badge b-{{ p.status }}">{{ lbl[p.status] }}{% if p.status == 'planli' %} · {{ p.scheduled_date|tarih }}{% endif %}</span>
+  <span class="sp"></span>
+  <a class="btn p" href="{{ url_for('period_report', pid=p.id) }}">Excel olarak indir ⬇</a>
+</div>
+<p class="mute" style="margin-top:0">{{ p.as_of_date|tarih }} tarihli bakiyeler · toplam borç {{ (totals.d or 0)|para }} · toplam alacak {{ (totals.c or 0)|para }}</p>
+
+{% if sending %}<div class="flash ok">Mailler gönderiliyor… Sayfa 5 saniyede bir yenileniyor.</div>{% endif %}
+
+<div class="grid" style="margin-bottom:16px">
+  <div class="stat"><div class="n">{{ stats.toplam }}</div><div class="l">Firma</div></div>
+  <div class="stat"><div class="n" style="color:var(--ok)">{{ stats.onaylandi }}</div><div class="l">Mutabık</div></div>
+  <div class="stat"><div class="n" style="color:var(--bad)">{{ stats.itiraz }}</div><div class="l">Mutabık değil</div></div>
+  <div class="stat"><div class="n" style="color:var(--warn)">{{ stats.gonderildi }}</div><div class="l">Cevap bekleniyor</div></div>
+  <div class="stat"><div class="n">{{ stats.bekliyor + stats.hata }}</div><div class="l">Gönderilmedi / hata</div></div>
+  <div class="stat"><div class="n">%{{ stats.oran }}</div><div class="l">Cevap oranı</div></div>
+</div>
+
+<div class="card row">
+  {% if stats.bekliyor + stats.hata > 0 %}
+  <form method="post" action="{{ url_for('period_send', pid=p.id) }}"
+        onsubmit="return confirm('{{ stats.bekliyor + stats.hata }} firmaya mutabakat maili gönderilsin mi?')">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <button class="btn g" {% if sending or not mail_ok %}disabled{% endif %}>Gönderilmeyenlere gönder ({{ stats.bekliyor + stats.hata }})</button>
+  </form>
+  {% endif %}
+  {% if stats.gonderildi > 0 %}
+  <form method="post" action="{{ url_for('period_remind', pid=p.id) }}"
+        onsubmit="return confirm('Cevap vermeyen {{ stats.gonderildi }} firmaya hatırlatma gönderilsin mi?')">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <button class="btn" {% if sending %}disabled{% endif %}>Cevap vermeyenlere hatırlat ({{ stats.gonderildi }})</button>
+  </form>
+  {% endif %}
+  {% if p.status in ('taslak','planli') %}
+  <form method="post" action="{{ url_for('period_plan', pid=p.id) }}" class="row">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <input type="date" name="plan_tarih" value="{{ p.scheduled_date or '' }}" style="width:170px">
+    <button class="btn">{{ 'Planı güncelle' if p.status == 'planli' else 'Otomatik gönderim planla' }}</button>
+  </form>
+  {% endif %}
+  <span class="sp"></span>
+  <form method="post" action="{{ url_for('period_delete', pid=p.id) }}"
+        onsubmit="return confirm('Bu dönem ve tüm cevapları silinecek. Emin misiniz?')">
+    <input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn d s">Dönemi sil</button>
+  </form>
+</div>
+
+<form class="row" style="margin-bottom:10px" method="get">
+  <select name="durum" style="width:200px" onchange="this.form.submit()">
+    <option value="">Tüm durumlar</option>
+    {% for k, v in STATUS_TR.items() %}<option value="{{ k }}" {% if filt == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+  </select>
+  <input type="text" name="q" value="{{ q }}" placeholder="Firma / mail ara" style="width:240px">
+  <button class="btn">Ara</button>
+</form>
+
+<div class="tbl">
+<table>
+<tr><th>Firma</th><th class="r">Bakiye</th><th>Durum</th><th>Yanıt</th><th></th></tr>
+{% for a in accounts %}
+{% set net = (a.debit or 0) - (a.credit or 0) %}
+<tr id="a{{ a.id }}">
+  <td><b>{{ a.company }}</b>{% if a.tax_no %} <small>· {{ a.tax_no }}</small>{% endif %}<br><small>{{ a.email }}</small></td>
+  <td class="r">{{ net|para(a.currency) }}<br><small>{{ 'Borç' if net > 0 else 'Alacak' if net < 0 else '' }}</small></td>
+  <td><span class="badge b-{{ a.status }}">{{ STATUS_TR[a.status] }}</span>
+      {% if a.sent_at %}<br><small>Gönd.: {{ a.sent_at|tarih }}</small>{% endif %}
+      {% if a.opened_at and not a.response_at %}<br><small>Link açıldı: {{ a.opened_at|tarih }}</small>{% endif %}
+      {% if a.reminder_count %}<br><small>{{ a.reminder_count }} hatırlatma</small>{% endif %}
+      {% if a.error %}<br><small style="color:var(--bad)">{{ a.error[:160] }}</small>{% endif %}</td>
+  <td>{% if a.response_at %}
+        <b>{{ a.responder_name }}</b>{% if a.responder_title %} <small>({{ a.responder_title }})</small>{% endif %}<br>
+        <small>{{ a.response_at|tarih }}</small>
+        {% if a.status == 'itiraz' and a.their_amount is not none %}
+          <br>Firmaya göre: <b>{{ a.their_amount|para(a.currency) }} {{ 'Borç' if a.their_side == 'borc' else 'Alacak' }}</b>
+        {% endif %}
+        {% if a.note %}<br><small><i>"{{ a.note }}"</i></small>{% endif %}
+      {% else %}<small class="mute">—</small>{% endif %}</td>
+  <td class="r">
+    <details><summary class="btn s">İşlem</summary>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;align-items:flex-end">
+        {% if not a.response_at %}
+        <form method="post" action="{{ url_for('account_action', aid=a.id, action='gonder') }}">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <button class="btn s">{{ 'Hatırlatma gönder' if a.status == 'gonderildi' else 'Mail gönder' }}</button></form>
+        <form method="post" action="{{ url_for('account_action', aid=a.id, action='eposta') }}" class="row">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <input type="text" name="email" value="{{ a.email }}" style="width:220px;padding:4px 8px">
+          <button class="btn s">Mail adresini düzelt</button></form>
+        <a class="btn s" href="{{ url_for('public_form', token=a.token) }}" target="_blank">Firma sayfasını aç ↗</a>
+        {% else %}
+        <form method="post" action="{{ url_for('account_action', aid=a.id, action='sifirla') }}"
+              onsubmit="return confirm('Yanıt silinip firmanın tekrar yanıtlamasına izin verilsin mi?')">
+          <input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn s">Yanıtı sıfırla</button></form>
+        {% endif %}
+        <form method="post" action="{{ url_for('account_action', aid=a.id, action='sil') }}"
+              onsubmit="return confirm('{{ a.company }} listeden çıkarılsın mı?')">
+          <input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn s d">Listeden çıkar</button></form>
+      </div>
+    </details>
+  </td>
+</tr>
+{% else %}
+<tr><td colspan="5" class="mute">Kayıt yok.</td></tr>
+{% endfor %}
+</table>
+</div>
+{% endblock %}

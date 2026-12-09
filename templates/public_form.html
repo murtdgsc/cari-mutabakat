@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Cari Hesap Mutabakatı{% endblock %}
+{% block header %}<header><div class="in"><b>{{ COMPANY }}</b></div></header>{% endblock %}
+{% block mainclass %}narrow{% endblock %}
+{% block content %}
+<h1>Cari Hesap Mutabakatı</h1>
+<div class="card">
+  <p style="margin-top:0">Sayın <b>{{ a.company }}</b> yetkilisi,</p>
+  <p>Kayıtlarımıza göre <b>{{ p.as_of_date|tarih }}</b> tarihi itibarıyla {{ sentence|safe }}.</p>
+  <table style="border:1px solid var(--line)">
+    <tr><th>Borç</th><td class="r">{{ a.debit|para(a.currency) }}</td></tr>
+    <tr><th>Alacak</th><td class="r">{{ a.credit|para(a.currency) }}</td></tr>
+  </table>
+</div>
+
+{% for e in errors %}<div class="flash error">{{ e }}</div>{% endfor %}
+
+<form method="post" class="card">
+  <label style="margin-top:0">Bu bakiye kayıtlarınızla uyuşuyor mu?</label>
+  <label class="radio"><input type="radio" name="karar" value="onay" {% if form.karar == 'onay' %}checked{% endif %} onchange="toggle()">
+    <span><b style="color:var(--ok)">Mutabıkız</b><br><small>Bakiye kayıtlarımızla aynıdır.</small></span></label>
+  <label class="radio"><input type="radio" name="karar" value="itiraz" {% if form.karar == 'itiraz' %}checked{% endif %} onchange="toggle()">
+    <span><b style="color:var(--bad)">Mutabık değiliz</b><br><small>Kayıtlarımızda farklı bir bakiye var.</small></span></label>
+
+  <div id="itiraz" style="display:none;border-left:3px solid var(--bad);padding-left:14px">
+    <label>Sizin kayıtlarınızdaki bakiye</label>
+    <div class="row">
+      <input type="text" name="tutar" inputmode="decimal" placeholder="örn. 12.500,00" value="{{ form.tutar or '' }}" style="max-width:200px">
+      <select name="yon" style="max-width:280px">
+        <option value="">Seçin…</option>
+        <option value="borc" {% if form.yon == 'borc' %}selected{% endif %}>Biz {{ COMPANY }}'a borçluyuz</option>
+        <option value="alacak" {% if form.yon == 'alacak' %}selected{% endif %}>{{ COMPANY }} bize borçlu</option>
+      </select>
+    </div>
+  </div>
+
+  <label>Açıklama <span class="hint">· isteğe bağlı (farkın nedeni, fatura no vb.)</span></label>
+  <textarea name="aciklama" rows="3">{{ form.aciklama or '' }}</textarea>
+
+  <div class="row" style="align-items:flex-start">
+    <div style="flex:1;min-width:200px"><label>Adınız Soyadınız *</label>
+      <input type="text" name="ad" required value="{{ form.ad or '' }}" autocomplete="name"></div>
+    <div style="flex:1;min-width:200px"><label>Unvanınız <span class="hint">· isteğe bağlı</span></label>
+      <input type="text" name="unvan" placeholder="örn. Muhasebe Müdürü" value="{{ form.unvan or '' }}"></div>
+  </div>
+
+  <label class="radio" style="margin-top:16px"><input type="checkbox" name="beyan" {% if form.beyan %}checked{% endif %} required>
+    <span>{{ a.company }} adına bu mutabakatı yanıtlamaya yetkili olduğumu beyan ederim.</span></label>
+
+  <p><button class="btn p" style="padding:12px 26px">Yanıtı gönder</button></p>
+  <small>Yanıtınız tarih, saat ve IP adresi ile birlikte kaydedilir. Gönderdikten sonra değiştirilemez.</small>
+</form>
+<script>
+function toggle(){var v=document.querySelector('input[name=karar]:checked');
+  document.getElementById('itiraz').style.display=(v&&v.value==='itiraz')?'block':'none';}
+toggle();
+</script>
+{% endblock %}

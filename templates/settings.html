@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Ayarlar{% endblock %}
+{% block mainclass %}narrow{% endblock %}
+{% block content %}
+<h1>Ayarlar</h1>
+
+<div class="card">
+  <h2 style="margin-top:0">Mail bağlantısı</h2>
+  {% if mail_ok %}
+    <p>✅ <b>{{ 'Microsoft 365 (Graph)' if C.MAIL_METHOD == 'graph' else 'SMTP' }}</b> ile <b>{{ C.MAIL_SENDER }}</b> adresinden gönderiliyor.</p>
+  {% else %}
+    <p style="color:var(--bad)">⚠️ {{ mail_msg }}</p>
+  {% endif %}
+  <p class="mute" style="font-size:14px">Bildirim ve raporların gideceği adres: <b>{{ C.ADMIN_EMAIL or '— (YONETICI_EMAIL ayarlanmamış)' }}</b><br>
+  Firmalara giden linkler: <b>{{ C.BASE_URL }}</b>{% if C.TEST_EMAIL %}<br>
+  <span style="color:var(--warn)">Test modu açık → tüm mailler <b>{{ C.TEST_EMAIL }}</b> adresine gidiyor.</span>{% endif %}<br>
+  Bu bilgiler sunucudaki ortam değişkenlerinden (.env) okunur.</p>
+  <form method="post"><input type="hidden" name="_csrf" value="{{ csrf }}">
+    <button class="btn" name="islem" value="test">Test maili gönder</button></form>
+</div>
+
+<form method="post" class="card">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <h2 style="margin-top:0">Otomatik işler</h2>
+  <label>Aylık gönderim günü <span class="hint">· "Belirli bir günde gönder" seçeneğinin varsayılan günü</span></label>
+  <input type="number" name="send_day" min="1" max="28" value="{{ s.send_day }}" style="width:120px">
+
+  <label class="radio" style="margin-top:12px"><input type="checkbox" name="upload_reminder" {% if s.upload_reminder == '1' %}checked{% endif %}>
+    <span>Gönderim günü geldiğinde o ay liste yüklemediysem bana hatırlat</span></label>
+
+  <label>Cevap vermeyene kaç gün sonra hatırlatma gitsin? <span class="hint">· 0 = kapalı</span></label>
+  <input type="number" name="reminder_days" min="0" max="60" value="{{ s.reminder_days }}" style="width:120px">
+
+  <label>En fazla kaç hatırlatma?</label>
+  <input type="number" name="max_reminders" min="0" max="5" value="{{ s.max_reminders }}" style="width:120px">
+
+  <label>Aylık Excel raporu hangi gün mailime gelsin?</label>
+  <select name="report_day" style="width:200px">
+    <option value="son" {% if s.report_day == 'son' %}selected{% endif %}>Ayın son günü</option>
+    {% for d in range(1, 29) %}<option value="{{ d }}" {% if s.report_day == d|string %}selected{% endif %}>Her ayın {{ d }}. günü</option>{% endfor %}
+  </select>
+
+  <label class="radio" style="margin-top:12px"><input type="checkbox" name="notify_each" {% if s.notify_each == '1' %}checked{% endif %}>
+    <span>Her firma cevap verdiğinde bana anında mail at</span></label>
+
+  <p><button class="btn p">Kaydet</button></p>
+  <p class="mute" style="font-size:13px">Otomatik işler her sabah 09:00'da (Türkiye saati) ve sistem her açıldığında çalışır.</p>
+</form>
+
+<form method="post"><input type="hidden" name="_csrf" value="{{ csrf }}">
+  <button class="btn s" name="islem" value="calistir">Otomatik işleri şimdi çalıştır</button></form>
+
+<h2>Son işlemler</h2>
+<div class="tbl"><table>
+{% for l in logs %}<tr><td style="width:150px"><small>{{ l.at|tarih }}</small></td><td>{{ l.message }}</td></tr>
+{% else %}<tr><td class="mute">Henüz kayıt yok.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

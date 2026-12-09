@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Liste yükle{% endblock %}
+{% block mainclass %}narrow{% endblock %}
+{% block content %}
+<h1>Cari listesini yükle</h1>
+<form method="post" enctype="multipart/form-data" class="card">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <label>Excel dosyası (.xlsx)
+    <span class="hint">· Sütunlar: Firma, Mail, Bakiye, Borç/Alacak, Tarih — <a href="{{ url_for('template_download') }}">örnek şablon</a></span></label>
+  <input type="file" name="dosya" accept=".xlsx,.xlsm" required>
+
+  <label>Mutabakat tarihi <span class="hint">· boş bırakın, Excel'deki "Tarih" sütunu kullanılsın</span></label>
+  <input type="date" name="tarih" value="">
+  <small>Burayı ve Excel'deki tarihi boş bırakırsanız: {{ as_of|tarih }} (geçen ay sonu)</small>
+
+  <label>Başlık <span class="hint">· isteğe bağlı, örn. "Kasım 2026 – Müşteriler"</span></label>
+  <input type="text" name="baslik" placeholder="Boş bırakılırsa ay adı kullanılır">
+
+  <label>Ne zaman gönderilsin?</label>
+  <label class="radio"><input type="radio" name="mod" value="taslak" checked>
+    <span><b>Önce kontrol edeyim</b><br><small>Liste kaydedilir, kontrol edip "Gönder" butonuna basarsınız.</small></span></label>
+  <label class="radio"><input type="radio" name="mod" value="simdi">
+    <span><b>Hemen gönder</b><br><small>Mailler şimdi gider (dakikada ~25 mail).</small></span></label>
+  <label class="radio"><input type="radio" name="mod" value="planla">
+    <span style="flex:1"><b>Belirli bir günde otomatik gönder</b><br><small>O günün sabahı saat 09:00'da gider.</small>
+    <input type="date" name="plan_tarih" value="{{ plan_default }}" style="margin-top:8px;max-width:200px"></span></label>
+
+  <p><button class="btn p">Yükle</button></p>
+</form>
+{% endblock %}

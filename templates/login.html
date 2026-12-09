@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Giriş{% endblock %}
+{% block mainclass %}narrow{% endblock %}
+{% block content %}
+<div class="card" style="max-width:380px;margin:60px auto">
+  <h1>Panel girişi</h1>
+  <form method="post">
+    <label>Şifre</label>
+    <input type="password" name="sifre" autofocus required>
+    <p><button class="btn p" style="width:100%">Giriş yap</button></p>
+  </form>
+</div>
+{% endblock %}
